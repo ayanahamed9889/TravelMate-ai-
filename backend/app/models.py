@@ -86,3 +86,13 @@ class ChatMessage(Base):
     role = Column(String(20), default="user")
     content = Column(Text, nullable=False)
     created_at = Column(DateTime, default=utcnow)
+
+class PasswordResetToken(Base):
+    """One-time password reset link. Only a SHA-256 hash of the token is stored."""
+    __tablename__ = "password_reset_tokens"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    used = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utcnow)

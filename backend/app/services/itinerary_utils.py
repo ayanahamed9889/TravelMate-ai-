@@ -273,3 +273,35 @@ def normalize_itinerary(data: Any, *, destination: str = "", start_date: str | N
         "suggestions": clean_suggestions(data.get("suggestions")),
         "ai_error": _text(data.get("ai_error")) or None,
     }
+
+
+_SIGHT_CATEGORIES = {"history", "culture", "nature", "experience", "adventure"}
+_GENERIC_NAMES = ("landmark", "monument", "museum", "viewpoint", "old town", "excursion", "outing", "sunrise", "sunset",
+                  "gallery", "walk")
+
+
+def inject_famous_places(data: dict, places: list[dict], destination: str = "") -> dict:
+    """Replaces generic sightseeing slots of a sample itinerary ("Main landmark / museum") with the
+    destination's real famous places, in popularity order. Meals / stays / transfers are left alone."""
+    if not places or not data.get("days"):
+        return data
+    queue = [p for p in places if p.get("name")]
+    used = 0
+    for day in data["days"]:
+        for act in day.get("activities", []):
+            if not queue:
+                return data
+            cat = str(act.get("category", "")).lower()
+            name = str(act.get("name", "")).lower()
+            if cat in _SIGHT_CATEGORIES and any(g in name for g in _GENERIC_NAMES):
+                place = queue.pop(0)
+                act["name"] = place["name"]
+                about = place.get("description") or place.get("category") or "famous sight"
+                act["description"] = f"One of {destination or 'the city'}'s best-known sights - {about[:140].rstrip('. ')}."
+                act["location"] = f"{place['name']}, {destination}".strip(", ")
+                act["famous"] = True
+                used += 1
+    if used:
+        data.setdefault("assumptions", []).append(
+            "Sightseeing stops use the destination's most-viewed landmarks (Wikipedia / OpenTripMap).")
+    return data

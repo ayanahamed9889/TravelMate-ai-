@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
   headers: { 'Content-Type': 'application/json' },
   timeout: 30000,
 });
@@ -13,7 +13,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const PUBLIC_PATHS = ['/', '/login', '/register'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password', '/reset-password'];
 
 // Expired/invalid session -> log out. Login/register failures must NOT trigger this,
 // otherwise a wrong password reloads the page and the error message is lost.
@@ -21,7 +21,7 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     const url = err.config?.url || '';
-    const isAuthForm = url.includes('/auth/login') || url.includes('/auth/register');
+    const isAuthForm = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'].some((p) => url.includes(p));
     if (err.response?.status === 401 && !isAuthForm && localStorage.getItem('token')) {
       localStorage.removeItem('token');
       if (!PUBLIC_PATHS.includes(window.location.pathname)) window.location.assign('/login');

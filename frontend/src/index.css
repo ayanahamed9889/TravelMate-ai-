@@ -30,3 +30,22 @@
   .label { @apply block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider; }
   .page { @apply p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto; }
 }
+
+
+/* ---------- extra polish: motion, gradients, cards ---------- */
+@layer components {
+  .text-gradient { @apply bg-clip-text text-transparent bg-gradient-to-r from-orange-300 via-secondary to-pink-400 bg-[length:200%_auto] animate-gradientx; }
+  .card-hover { @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-float; }
+  .glass-dark { @apply bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl; }
+  .glass-auth { @apply bg-white/85 backdrop-blur-xl border border-white/70 shadow-float rounded-3xl; }
+  .aurora-dot { background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px); background-size: 26px 26px; }
+  .aurora-dot-light { background-image: radial-gradient(rgba(30,27,75,0.07) 1px, transparent 1px); background-size: 26px 26px; }
+  .skeleton { @apply relative overflow-hidden bg-slate-200/70; }
+  .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent animate-shimmer; animation-duration: 1.4s; animation-iteration-count: infinite; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

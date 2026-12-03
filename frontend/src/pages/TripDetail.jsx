@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { RefreshCw, Download, Calendar, Users, Wallet, Plane, Hotel as HotelIcon, Loader2, Sparkles, AlertTriangle, ExternalLink, Landmark } from "lucide-react";
+import { RefreshCw, Download, Calendar, Users, Wallet, Plane, Hotel as HotelIcon, Loader2, Sparkles, AlertTriangle, ExternalLink } from "lucide-react";
 import api from "../api/axios";
 import Loader from "../components/ui/Loader";
 import DaySection from "../components/DaySection";
@@ -11,6 +11,8 @@ import StayCard from "../components/StayCard";
 import SuggestionsPanel from "../components/SuggestionsPanel";
 import RestaurantCard from "../components/RestaurantCard";
 import CoverImage from "../components/ui/CoverImage";
+import HeroGallery from "../components/HeroGallery";
+import FamousPlaces from "../components/FamousPlaces";
 import GettingThere from "../components/GettingThere";
 import { useImage } from "../hooks/useImage";
 import { useToast } from "../context/ToastContext";
@@ -53,7 +55,7 @@ export default function TripDetail() {
       api.get('/hotels/search', { params: { ...params, check_in: tr.start_date || undefined, check_out: tr.end_date || undefined, adults: tr.travelers, rooms: Math.max(1, Math.ceil(tr.travelers / 2)) } })
         .then((h) => !cancelled && setHotels(h.data.slice(0, 3))).catch(() => {});
       api.get('/places/restaurants', { params: { ...params, limit: 3 } }).then((r) => !cancelled && setRestaurants(r.data.slice(0, 3))).catch(() => {});
-      api.get('/places/attractions', { params: { ...params, limit: 5 } }).then((r) => !cancelled && setAttractions(r.data.slice(0, 5))).catch(() => {});
+      api.get('/places/attractions', { params: { ...params, limit: 10 } }).then((r) => !cancelled && setAttractions(r.data.slice(0, 10))).catch(() => {});
     }).catch((err) => { if (!cancelled && err.response?.status === 404) setNotFound(true); else if (!cancelled) addToast(getErrorMessage(err, 'Could not load this trip'), 'error'); })
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
@@ -106,9 +108,9 @@ export default function TripDetail() {
   return (
     <div className="page">
       <div className="bg-primary rounded-3xl p-6 sm:p-8 pt-24 sm:pt-32 relative overflow-hidden mb-6 shadow-float flex flex-col md:flex-row md:justify-between md:items-end gap-5">
-        {hero.url && <img src={hero.url} alt="" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover" />}
-        <div className={`absolute inset-0 ${hero.url ? "bg-gradient-to-t from-primary via-primary/70 to-primary/20" : "bg-transparent"}`} aria-hidden="true" />
-        {!hero.url && <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-secondary/20 blur-3xl" aria-hidden="true" />}
+        <HeroGallery destination={trip.destination} fallback={hero.url} />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/65 to-primary/10" aria-hidden="true" />
+        <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-secondary/20 blur-3xl animate-blob" aria-hidden="true" />
         <div className="relative z-10">
           <div className="flex items-center gap-2 text-xs font-bold text-secondary uppercase tracking-wider mb-2">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" /> {trip.trip_type} trip{trip.status === 'draft' ? ' · draft' : ''}
@@ -150,6 +152,8 @@ export default function TripDetail() {
           {!busy && itinerary?.cost_summary && (
             <CostSummary summary={itinerary.cost_summary} travelers={trip.travelers} spent={budget?.spent_inr || 0} />
           )}
+
+          {!busy && <FamousPlaces places={attractions.slice(0, 8)} destination={trip.destination} />}
 
           {!busy && <GettingThere info={itinerary?.getting_there} />}
 
@@ -232,20 +236,6 @@ export default function TripDetail() {
               {(!from || !to) && <p className="text-[11px] text-slate-500 mt-2">Couldn’t match one of the cities to an airport — enter the codes on the next page.</p>}
             </div>
           </div>
-
-          {attractions.length > 0 && (
-            <div className="glass-panel p-5">
-              <h3 className="font-bold text-primary mb-3 flex items-center gap-2"><Landmark className="w-4 h-4 text-secondary" /> Places worth a look</h3>
-              <ul className="space-y-3">
-                {attractions.map((a) => (
-                  <li key={a.id} className="flex items-center gap-3">
-                    <CoverImage lookup={{ q: a.name, kind: "place", exclude: trip.destination }} alt={a.name} seed={a.name} icon={Landmark} className="w-16 h-16 rounded-xl shrink-0" showTag={false} />
-                    <div className="min-w-0"><div className="text-sm font-extrabold text-primary truncate">{a.name}</div><div className="text-xs font-semibold text-slate-500">{a.category}</div></div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
 
           {restaurants.length > 0 && (
             <div>

@@ -75,3 +75,27 @@
 - Budget "Stays" was always Rs. 0 (nothing priced the hotel); "Flights" are now their own "Getting there" bucket.
 - PDF showed a long-haul distance as "6600.0 km".
 
+
+
+# Update 5 - auth, design, real photos, famous places
+- **New login / sign-up pages**: split screen with rotating real destination photos, animated background (aurora blobs, twinkling stars, flying plane),
+  show/hide password, password-strength meter, confirm-password check.
+- **Forgot password (working end to end)**: `POST /auth/forgot-password`, `GET /auth/reset-password/check`, `POST /auth/reset-password`,
+  new pages `/forgot-password` and `/reset-password`. One-time hashed tokens (30 min), SMTP e-mail or on-screen dev link. Also `POST /auth/change-password` + Settings card.
+- **Landing page rebuilt**: animated hero with floating photo cards, destination grid with real photos, feature grid, how-it-works, CTA.
+- **Whole app**: animated light background, page transitions, hover-lift cards, dashboard hero animation.
+- **Trip banner**: slideshow of 5 real photos of the destination (`GET /api/images/gallery`; Pexels if a key is set, otherwise Wikimedia Commons / Wikipedia).
+- **Famous places**: `famous_places()` ranks real landmarks (OpenTripMap if keyed, otherwise Wikipedia most-viewed articles nearby). They are
+  (1) given to Gemini as must-include places, (2) used to replace the generic slots of sample itineraries, (3) shown as a photo strip on the trip page.
+- Gemini fallback list now also tries `gemini-3.6-flash`.
+
+# Update 6 - photo banners + click-to-open photo slider
+- Day banner (photo of the day's first sight + stops + costs) and photo-banner activity cards; the destination photo is used when a place has none.
+- **Click any place photo -> full-screen slider with 4-6 photos** of that place (arrows, swipe, keyboard, thumbnails, Esc). Works on activity cards,
+  the day's stop chips and the "Famous places" strip. Backend: `GET /api/images/gallery?q=<place>&city=<destination>`
+  (the place's own Wikipedia article photos first, then Wikimedia Commons / Pexels).
+- Gemini: AI Studio and Vertex endpoints are both tried (`GEMINI_BACKEND=auto|studio|vertex`).
+
+# Update 7 - Groq backup AI
+- If Gemini is missing / rejected / out of quota, the app automatically uses Groq (`GROQ_API_KEY`, free) for itineraries and the chat assistant.
+- `/api/health/ai` and Settings -> Test now test Gemini and Groq separately and say which one is serving.

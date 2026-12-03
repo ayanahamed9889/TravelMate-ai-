@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -7,10 +8,13 @@ import GuestRoute from './components/GuestRoute';
 import Sidebar from './components/layout/Sidebar';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
+import AnimatedBackground from './components/ui/AnimatedBackground';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import MyTrips from './pages/MyTrips';
 import TripWizard from './pages/TripWizard';
@@ -34,11 +38,16 @@ function AppLayout() {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-surface relative">
+      <div className="fixed inset-0 pointer-events-none z-0"><AnimatedBackground variant="light" particles={12} plane={false} /></div>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-      <div className="lg:ml-64 min-h-screen flex flex-col">
+      <div className="lg:ml-64 min-h-screen flex flex-col relative z-10">
         <Navbar onMenu={() => setMenuOpen(true)} />
-        <main className="flex-1 w-full min-w-0"><Outlet /></main>
+        <main className="flex-1 w-full min-w-0">
+          <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
+            <Outlet />
+          </motion.div>
+        </main>
         <Footer />
       </div>
     </div>
@@ -52,6 +61,8 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<GuestRoute />}>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />

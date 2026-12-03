@@ -76,7 +76,99 @@ def _coords(el: dict):
     return (lat, lon) if lat is not None and lon is not None else (None, None)
 
 
+# ---------- famous places (ranked by real popularity) ----------
+_FAMOUS_CACHE: dict[str, tuple[list, float]] = {}
+_FAMOUS_TTL = 24 * 3600
+_NOT_A_SIGHT = (
+    "railway", "station", "village", "district", "neighbourhood", "neighborhood", "locality", "suburb",
+    "school", "college", "university", "hospital", "company", "airport", "road", "highway", "constituency",
+    "census", "town in", "city in", "municipality", "ward", "bus ", "metro", "football", "stadium",
+    "cricket", "politician", "company", "newspaper", "television", "film", "album", "song",
+)
+
+
+def _opentripmap_famous(geo: dict, limit: int) -> list[dict]:
+    if not settings.opentripmap_key:
+        return []
+    try:
+        with httpx.Client(timeout=15) as c:
+            r = c.get("https://api.opentripmap.com/0.1/en/places/radius", params={
+                "radius": 15000, "lon": geo["lon"], "lat": geo["lat"], "rate": "3h",
+                "kinds": "interesting_places", "format": "json", "limit": limit * 3,
+                "apikey": settings.opentripmap_key,
+            })
+        if r.status_code != 200:
+            log.warning("OpenTripMap returned %s", r.status_code)
+            return []
+        rows = [x for x in r.json() if x.get("name")]
+        rows.sort(key=lambda x: (x.get("rate", 0), x.get("osm", "") != ""), reverse=True)
+        return [{
+            "id": f"otm-{x.get('xid')}", "name": x["name"],
+            "category": (x.get("kinds", "attraction").split(",")[0]).replace("_", " ").title(),
+            "description": "", "lat": x["point"]["lat"], "lon": x["point"]["lon"],
+            "source": "opentripmap", "famous": True,
+        } for x in rows[:limit]]
+    except Exception as e:  # noqa: BLE001
+        log.warning("OpenTripMap error: %s", type(e).__name__)
+        return []
+
+
+def _wikipedia_famous(geo: dict, limit: int) -> list[dict]:
+    """Nearby Wikipedia articles ranked by the last 30 days of page views = what people really look up."""
+    params = {
+        "action": "query", "generator": "geosearch", "ggscoord": f"{geo['lat']}|{geo['lon']}",
+        "ggsradius": 12000, "ggslimit": 50, "prop": "pageviews|description|coordinates",
+        "pvipdays": 30, "format": "json", "redirects": 1,
+    }
+    try:
+        with httpx.Client(timeout=12, headers=HEADERS) as c:
+            r = c.get("https://en.wikipedia.org/w/api.php", params=params)
+        r.raise_for_status()
+        pages = (r.json().get("query") or {}).get("pages") or {}
+    except Exception as e:  # noqa: BLE001
+        log.warning("Wikipedia geosearch failed: %s", type(e).__name__)
+        return []
+    rows = []
+    for pg in pages.values():
+        desc = (pg.get("description") or "").strip()
+        if any(w in desc.lower() for w in _NOT_A_SIGHT):
+            continue
+        views = sum(v for v in (pg.get("pageviews") or {}).values() if isinstance(v, int))
+        coord = (pg.get("coordinates") or [{}])[0]
+        rows.append({
+            "id": f"wiki-{pg.get('pageid')}", "name": pg.get("title", ""),
+            "category": (desc.split(",")[0][:40] or "Landmark").strip().title(),
+            "description": desc[:200], "lat": coord.get("lat"), "lon": coord.get("lon"),
+            "source": "wikipedia", "famous": True, "views": views,
+        })
+    rows = [x for x in rows if x["name"] and x["lat"] is not None]
+    rows.sort(key=lambda x: x["views"], reverse=True)
+    return rows[:limit]
+
+
+def famous_places(city: str, limit: int = 12) -> list[dict]:
+    """The destination's best-known sights (OpenTripMap if a key is set, otherwise Wikipedia popularity)."""
+    key = f"{(city or '').strip().lower()}|{limit}"
+    hit = _FAMOUS_CACHE.get(key)
+    if hit and time.time() - hit[1] < _FAMOUS_TTL:
+        return hit[0]
+    geo = geocode(city)
+    if not geo:
+        return []
+    places = _opentripmap_famous(geo, limit) or _wikipedia_famous(geo, limit)
+    if places:                                   # don't cache a failure
+        _FAMOUS_CACHE[key] = (places, time.time())
+    return places
+
+
 def search_attractions(city: str, limit: int = 20):
+    famous = famous_places(city, limit)
+    if len(famous) >= min(limit, 5):
+        return famous[:limit]
+    return _osm_attractions(city, limit)
+
+
+def _osm_attractions(city: str, limit: int = 20):
     geo = geocode(city)
     if not geo:
         return []

@@ -1,4 +1,4 @@
-import { Clock, MapPin, Utensils, Landmark, Mountain, ShoppingBag, Bed, Bus, Sparkles, Palmtree } from "lucide-react";
+import { Clock, MapPin, Utensils, Landmark, Mountain, ShoppingBag, Bed, Bus, Sparkles, Palmtree, Star } from "lucide-react";
 import { formatINR } from "../utils/formatters.js";
 import CoverImage from "./ui/CoverImage";
 
@@ -13,43 +13,52 @@ const ICONS = [
 ];
 const iconFor = (cat) => (ICONS.find(([re]) => re.test(cat || "")) || [null, Sparkles])[1];
 
-// Meals, hotel check-ins and transfers have no landmark photo, so no lookup is attempted for them
-const NO_PHOTO = /food|restaurant|dining|cafe|meal|stay|hotel|accommodation|transit|transport|travel|relax|spa|shop/i;
+// Meals, check-ins and transfers are not landmarks: they show the destination's banner photo instead of a landmark search.
+const NOT_A_LANDMARK = /food|restaurant|dining|cafe|meal|stay|hotel|accommodation|transit|transport|travel/i;
 
 export default function ActivityCard({ activity, destination = "", travelers = 1 }) {
   const Icon = iconFor(activity.category);
   const cost = Number(activity.estimated_cost_inr ?? activity.estimated_cost);
-  const wantsPhoto = !NO_PHOTO.test(activity.category || "") && !!destination;
+  const isLandmark = !NOT_A_LANDMARK.test(activity.category || "") && !!destination;
+  const lookup = isLandmark ? { q: activity.name, kind: "place", exclude: destination, city: destination } : null;
+  const fallbackLookup = destination ? { q: destination, kind: "city" } : null;
+  // click the picture -> slider with 4-6 photos of this place (or of the destination for meals / hotel / transfers)
+  const gallery = destination ? (isLandmark ? { q: activity.name, city: destination, title: activity.name } : { q: destination, city: "", title: destination }) : null;
 
   return (
-    <article className="flex flex-col sm:flex-row rounded-2xl bg-white border border-slate-200 shadow-glass overflow-hidden hover:shadow-md transition-shadow">
-      <div className="sm:w-44 md:w-52 shrink-0 h-40 sm:h-auto sm:min-h-[150px]">
-        <CoverImage
-          lookup={wantsPhoto ? { q: activity.name, kind: "place", exclude: destination } : null}
-          alt={activity.name} seed={activity.name} icon={Icon} className="w-full h-full" showTag={false}
-        />
-      </div>
+    <article className="group rounded-3xl bg-white border border-slate-200 shadow-glass overflow-hidden hover:shadow-float hover:-translate-y-0.5 transition-all duration-300">
+      {/* picture banner with the key info on top of it */}
+      <div className="relative h-48 sm:h-60">
+        <div className="absolute inset-0">
+          <CoverImage lookup={lookup} fallbackLookup={fallbackLookup} gallery={gallery} alt={activity.name} seed={activity.name} icon={Icon} showTag={false}
+            className="w-full h-full group-hover:[&>img]:scale-105 [&>img]:transition-transform [&>img]:duration-700" />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-slate-950/30 pointer-events-none" aria-hidden="true" />
 
-      <div className="flex-1 min-w-0 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="inline-flex items-center gap-1.5 bg-primary text-white text-xs font-extrabold px-3 py-1 rounded-full"><Clock className="w-3.5 h-3.5" />{activity.start_time}</span>
-          {activity.category && <span className="text-[11px] font-extrabold uppercase tracking-wider text-secondary bg-orange-50 px-2.5 py-1 rounded-full">{activity.category}</span>}
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-2 pointer-events-none">
+          <span className="inline-flex items-center gap-1.5 bg-primary/90 backdrop-blur text-white text-xs font-extrabold px-3 py-1.5 rounded-full"><Clock className="w-3.5 h-3.5" />{activity.start_time}</span>
+          {activity.famous && <span className="inline-flex items-center gap-1 bg-amber-400 text-amber-950 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1.5 rounded-full"><Star className="w-3 h-3 fill-amber-950" /> Famous</span>}
+          {activity.category && <span className="text-[11px] font-extrabold uppercase tracking-wider text-white bg-secondary/90 backdrop-blur px-2.5 py-1.5 rounded-full">{activity.category}</span>}
           {Number.isFinite(cost) && (
-            <span className="ml-auto text-base font-extrabold text-tertiary bg-emerald-50 px-3 py-1 rounded-full">
+            <span className="ml-auto text-sm font-extrabold text-emerald-950 bg-emerald-300 px-3 py-1.5 rounded-full">
               {cost > 0 ? formatINR(cost) : "Free"}
-              {cost > 0 && travelers > 1 && <span className="ml-1.5 text-[11px] font-semibold text-slate-500">({formatINR(cost / travelers)} / person)</span>}
             </span>
           )}
         </div>
 
-        <h4 className="text-lg sm:text-xl font-extrabold text-primary leading-snug">{activity.name}</h4>
-        {activity.description && <p className="text-sm sm:text-[15px] font-medium text-slate-700 mt-1.5 leading-relaxed">{activity.description}</p>}
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-xs sm:text-sm font-semibold text-slate-600">
-          {activity.duration_minutes > 0 && <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-secondary" />{activity.duration_minutes} min</span>}
-          {activity.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-secondary" />{activity.location}</span>}
+        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 pr-24 pointer-events-none">
+          <h4 className="text-xl sm:text-2xl font-extrabold text-white leading-snug drop-shadow">{activity.name}</h4>
+          {activity.location && <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-200 mt-1"><MapPin className="w-4 h-4 text-secondary shrink-0" /><span className="truncate">{activity.location}</span></p>}
         </div>
-        {activity.notes && <p className="text-sm font-medium text-amber-800 bg-amber-50 rounded-lg px-3 py-2 mt-3">💡 {activity.notes}</p>}
+      </div>
+
+      <div className="p-4 sm:p-5">
+        {activity.description && <p className="text-sm sm:text-[15px] font-medium text-slate-700 leading-relaxed">{activity.description}</p>}
+        <div className="flex flex-wrap items-center gap-2 mt-3 text-xs sm:text-sm font-bold text-slate-600">
+          {activity.duration_minutes > 0 && <span className="inline-flex items-center gap-1.5 bg-slate-100 rounded-full px-3 py-1.5"><Clock className="w-4 h-4 text-secondary" />{activity.duration_minutes} min</span>}
+          {Number.isFinite(cost) && cost > 0 && travelers > 1 && <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 rounded-full px-3 py-1.5">{formatINR(cost / travelers)} / person</span>}
+        </div>
+        {activity.notes && <p className="text-sm font-medium text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-3">💡 {activity.notes}</p>}
       </div>
     </article>
   );

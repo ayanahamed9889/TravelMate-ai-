@@ -42,7 +42,7 @@ services:
     depends_on:
       - backend
     environment:
-      VITE_API_URL: /api
+      VITE_API_URL: http://localhost:8000/api
     ports:
       - "5173:5173"
     volumes:

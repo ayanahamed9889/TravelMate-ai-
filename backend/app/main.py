@@ -17,7 +17,6 @@ logging.basicConfig(
 )
 log = logging.getLogger("travelmate")
 
-# create_all is additive: it creates missing tables without deleting or altering existing data.
 Base.metadata.create_all(bind=engine)
 
 
@@ -33,14 +32,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="TravelMate AI API",
-    version="1.1.0",
-    lifespan=lifespan,
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
-)
+app = FastAPI(title="TravelMate AI API", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -70,16 +62,16 @@ def health_ai():
 
 @app.get("/api/health")
 def health():
-    from app.database import IS_POSTGRES, IS_SQLITE
-
     return {
         "status": "ok",
         "currency": "INR",
-        "database": "postgresql" if IS_POSTGRES else "sqlite" if IS_SQLITE else "other",
         "demo_mode": settings.demo_mode,          # AI itinerary + chat
         "gemini": bool(settings.gemini_api_key) and not settings.demo_mode,
         "geoapify": bool(settings.geoapify_api_key),   # live hotels
         "foursquare": bool(settings.foursquare_api_key),
+        "opentripmap": bool(settings.opentripmap_key),
+        "groq": bool(settings.groq_api_key),
+        "smtp": settings.smtp_configured,
         "pexels": bool(settings.pexels_api_key),
         "flights": "sample",   # Amadeus Self-Service was shut down on 17 Jul 2026
     }

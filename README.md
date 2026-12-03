@@ -47,6 +47,9 @@ and `FORCE_DEMO_MODE=false` before `docker compose up` (or put them in a root `.
 | `GEOAPIFY_API_KEY` | Live hotel listings (otherwise clearly-labelled sample hotels). |
 | `PEXELS_API_KEY` | Hotel photos (free key at pexels.com/api). Without it, hotels show a photo of the area. |
 | `FOURSQUARE_API_KEY` | Restaurants (otherwise OpenStreetMap is used). |
+| `OPENTRIPMAP_KEY` | Optional. Famous places via OpenTripMap (free key). Without it, Wikipedia page-views are used. |
+| `FRONTEND_URL` | Where password-reset links point (default `http://localhost:5173`). |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Sends the forgot-password e-mail (e.g. Gmail app password). Empty = dev mode: link is shown on screen. |
 | `DATABASE_URL` | `sqlite:///./travelmate.db` (default) or a PostgreSQL URL. |
 
 **Never commit `.env` or share it** — it holds your API keys. `.gitignore` already excludes it.
@@ -72,3 +75,13 @@ backend/app   main.py · auth.py · routes/ · services/ · utils/ · models.py 
 frontend/src  pages/ · components/ · context/ · api/ · utils/
 ```
 See `CHANGES.md` for everything that was fixed in this version.
+
+
+## Forgot password
+`Login -> Forgot password?` -> enter e-mail -> one-time link (valid 30 min, single use, only a hash is stored) -> `/reset-password` -> new password.
+With SMTP configured the link is e-mailed. Without SMTP the page shows the link itself ("Developer mode"), so the flow can be tested with zero setup.
+Signed-in users can also change their password in **Settings**.
+
+## Troubleshooting the AI
+Open `http://localhost:8000/api/health/ai` (or Settings -> *Test Gemini connection*). It makes one real Gemini call and prints the exact error
+(invalid key, quota, billing, model not available...). Fix that, restart the backend, then press **AI Re-Optimize** on a trip.

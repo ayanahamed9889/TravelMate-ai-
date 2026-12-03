@@ -4,6 +4,7 @@ import { Plane, Map, Compass, Sparkles, Wallet, ChevronRight } from 'lucide-reac
 import api from '../api/axios';
 import Loader from '../components/ui/Loader';
 import CoverImage from '../components/ui/CoverImage';
+import AnimatedBackground from '../components/ui/AnimatedBackground';
 import TripCard from '../components/TripCard';
 import { useAuth } from '../hooks/useAuth';
 import { formatINR } from '../utils/formatters';
@@ -39,8 +40,8 @@ export default function Dashboard() {
 
   return (
     <div className="page space-y-8">
-      <div className="bg-primary rounded-3xl p-6 sm:p-8 relative overflow-hidden text-white shadow-float">
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-secondary/20 blur-3xl" aria-hidden="true" />
+      <div className="bg-gradient-to-br from-primary via-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-10 relative overflow-hidden text-white shadow-float">
+        <AnimatedBackground variant="dark" particles={22} />
         <div className="relative z-10 max-w-xl">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Welcome back, <span className="text-secondary">{user?.name?.split(' ')[0] || 'Traveler'}</span> ✨
@@ -52,7 +53,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((s) => (
-          <div key={s.label} className="glass-panel p-4 sm:p-5">
+          <div key={s.label} className="glass-panel p-4 sm:p-5 card-hover">
             <div className={`p-2 rounded-lg bg-slate-50 ${s.color} w-fit mb-3`}><s.icon size={20} /></div>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{s.label}</p>
             <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">{s.value}</h3>
